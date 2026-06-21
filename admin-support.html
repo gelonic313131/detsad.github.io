@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <title>МБОУ «Апельсин» — Поддержка</title>
+  <meta name="description" content="Обращения пользователей в поддержку для администратора.">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="support.js" defer></script>
+  <script src="theme.js" defer></script>
+</head>
+<body class="is-authenticated role-admin admin-page">
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="logo">
+        <div class="logo-circle">
+          <img class="logo-img" src="assets/logo.png" alt="Эмблема детского сада «Апельсин»">
+        </div>
+        <div class="logo-text">
+          <span class="logo-title">МБОУ «Апельсин»</span>
+          <span class="logo-subtitle">Администратор</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <nav class="admin-subnav" aria-label="Разделы администратора">
+          <a href="admin.html">Учётные записи</a>
+          <a href="admin-news.html">Новости</a>
+          <a href="admin-moderation.html">Модерация</a>
+          <a href="admin-support.html" aria-current="page">Поддержка</a>
+        </nav>
+        <button type="button" class="btn btn-theme" data-theme-toggle aria-label="Тёмная тема" title="Тёмная тема"><span class="theme-toggle-icon" aria-hidden="true">🌙</span></button>
+        <button type="button" id="logout-btn" class="btn btn-logout">Выйти</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="section">
+      <div class="container">
+        <h1 class="admin-page-title">Поддержка пользователей</h1>
+        <p class="form-note admin-page-lead">Здесь отображаются обращения из чатов поддержки учеников и воспитателей. Выберите пользователя и отправьте ответ именно в его диалог.</p>
+
+        <div class="admin-support-layout">
+          <aside class="info-panel admin-support-list-panel">
+            <h2>Обращения</h2>
+            <ul id="support-thread-list" class="admin-support-list"></ul>
+          </aside>
+
+          <div class="chat-box admin-support-chat-panel">
+            <div class="admin-support-chat-header">
+              <div>
+                <h2 id="support-active-title">Выберите обращение</h2>
+                <p id="support-active-meta" class="form-note">После выбора здесь появится переписка с пользователем.</p>
+              </div>
+            </div>
+            <div class="chat-messages chat-messages--support admin-support-messages" id="admin-support-messages">
+              <p class="chat-placeholder">Обращение не выбрано.</p>
+            </div>
+            <form id="admin-support-form" class="chat-form">
+              <div class="field">
+                <label for="admin-support-text">Ответ пользователю</label>
+                <textarea id="admin-support-text" rows="3" required placeholder="Напишите ответ..." disabled></textarea>
+              </div>
+              <button type="submit" id="admin-support-submit" class="btn primary chat-submit" disabled>Отправить ответ</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-block">
+        <h3>МБОУ «Апельсин»</h3>
+        <p>Панель администратора — поддержка пользователей.</p>
+      </div>
+      <div class="footer-block">
+        <h3>Контакты</h3>
+        <p>+7 (4752) 44-00-79 корпус № 1 — ул. Лесной, д. 27, корпус № 2 — ул. Лесной, д. 29.</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container footer-bottom-inner">
+        <span>© <span id="year"></span> МБОУ «Апельсин»</span>
+        <span>Поддержка</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var STORAGE_KEY_USER = 'mbouApelsinUser';
+      var activeThreadId = null;
+
+      function setYear() {
+        var yearEl = document.getElementById('year');
+        if (yearEl) yearEl.textContent = new Date().getFullYear();
+      }
+
+      function loadUser() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY_USER);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function threadMeta(thread) {
+        var parts = [MbouSupport.roleLabel(thread.userRole)];
+        if (thread.userGroup) parts.push(MbouSupport.groupLabel(thread.userGroup));
+        if (thread.userLogin) parts.push('логин: ' + thread.userLogin);
+        return parts.filter(Boolean).join(' · ');
+      }
+
+      function lastMessage(thread) {
+        if (!thread.messages || !thread.messages.length) return '';
+        return thread.messages[thread.messages.length - 1].text || '';
+      }
+
+      function getVisibleThreads() {
+        return MbouSupport.loadThreads()
+          .filter(function (thread) {
+            return thread && thread.messages && thread.messages.length;
+          })
+          .sort(function (a, b) {
+            return (b.updatedAt || 0) - (a.updatedAt || 0);
+          });
+      }
+
+      function renderThreadList() {
+        var list = document.getElementById('support-thread-list');
+        if (!list) return [];
+        var threads = getVisibleThreads();
+        list.innerHTML = '';
+
+        if (!threads.length) {
+          activeThreadId = null;
+          var empty = document.createElement('li');
+          empty.className = 'chat-placeholder';
+          empty.textContent = 'Пока нет обращений.';
+          list.appendChild(empty);
+          return threads;
+        }
+
+        if (!activeThreadId || !threads.some(function (thread) { return thread.id === activeThreadId; })) {
+          activeThreadId = threads[0].id;
+        }
+
+        threads.forEach(function (thread) {
+          var li = document.createElement('li');
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'admin-support-thread' + (thread.id === activeThreadId ? ' admin-support-thread--active' : '');
+
+          var name = document.createElement('strong');
+          name.textContent = thread.userName || 'Пользователь';
+          var meta = document.createElement('span');
+          meta.className = 'text-muted';
+          meta.textContent = threadMeta(thread);
+          var preview = document.createElement('span');
+          preview.className = 'admin-support-preview';
+          preview.textContent = lastMessage(thread);
+
+          btn.appendChild(name);
+          btn.appendChild(meta);
+          btn.appendChild(preview);
+          btn.addEventListener('click', function () {
+            activeThreadId = thread.id;
+            renderAdminSupport();
+          });
+          li.appendChild(btn);
+          list.appendChild(li);
+        });
+
+        return threads;
+      }
+
+      function renderActiveThread(threads) {
+        var title = document.getElementById('support-active-title');
+        var meta = document.getElementById('support-active-meta');
+        var messages = document.getElementById('admin-support-messages');
+        var textarea = document.getElementById('admin-support-text');
+        var submit = document.getElementById('admin-support-submit');
+        var active = threads.filter(function (thread) { return thread.id === activeThreadId; })[0];
+
+        if (!active) {
+          if (title) title.textContent = 'Выберите обращение';
+          if (meta) meta.textContent = 'После выбора здесь появится переписка с пользователем.';
+          if (messages) MbouSupport.renderMessages(messages, [], { emptyText: 'Обращение не выбрано.' });
+          if (textarea) textarea.disabled = true;
+          if (submit) submit.disabled = true;
+          return;
+        }
+
+        if (title) title.textContent = active.userName || 'Пользователь';
+        if (meta) meta.textContent = threadMeta(active);
+        if (messages) {
+          MbouSupport.renderMessages(messages, active.messages, {
+            emptyText: 'В обращении пока нет сообщений.',
+            userHeader: active.userName || 'Пользователь'
+          });
+        }
+        if (textarea) textarea.disabled = false;
+        if (submit) submit.disabled = false;
+      }
+
+      function renderAdminSupport() {
+        var threads = renderThreadList();
+        renderActiveThread(threads);
+      }
+
+      function init() {
+        var user = loadUser();
+        if (!user || user.role !== 'admin') {
+          window.location.href = 'index.html';
+          return;
+        }
+
+        setYear();
+        renderAdminSupport();
+
+        var form = document.getElementById('admin-support-form');
+        var textarea = document.getElementById('admin-support-text');
+        if (form && textarea) {
+          form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var text = textarea.value.trim();
+            if (!activeThreadId || !text) return;
+            MbouSupport.addAdminReply(activeThreadId, user, text);
+            textarea.value = '';
+            renderAdminSupport();
+          });
+        }
+
+        var logoutBtn = document.getElementById('logout-btn');
+        if (logoutBtn) {
+          logoutBtn.addEventListener('click', function () {
+            localStorage.removeItem(STORAGE_KEY_USER);
+            window.location.href = 'index.html';
+          });
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>

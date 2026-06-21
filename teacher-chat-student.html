@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <title>МБОУ «Апельсин» — Чат с учениками</title>
+  <meta name="description" content="Чат воспитателя с группами учеников детского сада «Апельсин».">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="theme.js" defer></script>
+</head>
+<body class="is-authenticated role-teacher">
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="logo">
+        <div class="logo-circle">
+          <img class="logo-img" src="assets/logo.png" alt="Эмблема детского сада «Апельсин»">
+        </div>
+        <div class="logo-text">
+          <span class="logo-title">МБОУ «Апельсин»</span>
+          <span class="logo-subtitle">Воспитатель</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <nav class="main-nav main-nav--teacher">
+          <a href="teacher-news.html">Главная</a>
+          <a href="teacher-task.html">Задание</a>
+          <a href="teacher-chat-student.html">Чат с учениками</a>
+          <a href="teacher-support.html">Поддержка</a>
+        </nav>
+        <button type="button" class="btn btn-theme" data-theme-toggle aria-label="Тёмная тема" title="Тёмная тема"><span class="theme-toggle-icon" aria-hidden="true">🌙</span></button>
+        <button type="button" id="logout-btn" class="btn btn-logout">Выйти</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="section">
+      <div class="container">
+        <div class="tip-banner">
+          <div class="tip-banner-icon" aria-hidden="true">🎓</div>
+          <div>
+            <strong>Групповые чаты</strong>
+            <p>Выберите группу, чтобы прочитать сообщения учеников и ответить им.</p>
+          </div>
+        </div>
+
+        <div class="group-chat-selector" role="group" aria-label="Выбор группы">
+          <button type="button" class="btn ghost group-chat-btn" data-group="yasel">Ясельная</button>
+          <button type="button" class="btn ghost group-chat-btn" data-group="middle">Средняя</button>
+          <button type="button" class="btn ghost group-chat-btn" data-group="senior">Старшая</button>
+        </div>
+
+        <div id="chat-area" hidden>
+          <h3 id="chat-group-title" style="margin: 16px 0 8px;"></h3>
+          <div class="chat-box">
+            <div class="chat-messages" id="chat-teacher-messages">
+              <p class="chat-placeholder">Выберите группу выше.</p>
+            </div>
+            <form id="chat-teacher-form" class="chat-form">
+              <div class="field">
+                <label for="chat-teacher-text">Ваше сообщение</label>
+                <textarea id="chat-teacher-text" rows="3" required placeholder="Напишите сообщение в чат группы..."></textarea>
+              </div>
+              <button type="submit" class="btn primary chat-submit">Отправить</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-block">
+        <h3>МБОУ «Апельсин»</h3>
+        <p>Раздел для общения воспитателя с учениками.</p>
+      </div>
+      <div class="footer-block">
+        <h3>Контакты</h3>
+        <p>+7 (4752) 44-00-79 корпус № 1 — ул. Лесной, д. 27, корпус № 2 — ул. Лесной, д. 29.</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container footer-bottom-inner">
+        <span>© <span id="year"></span> МБОУ «Апельсин»</span>
+        <span>Чат с учениками</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var STORAGE_KEY_USER = 'mbouApelsinUser';
+      var currentGroup = null;
+
+      function chatKeyForGroup(group) {
+        return 'mbouApelsinGroupChat_' + (group || 'unknown');
+      }
+
+      function groupTitle(code) {
+        if (code === 'yasel') return 'Ясельная группа';
+        if (code === 'middle') return 'Средняя группа';
+        if (code === 'senior') return 'Старшая группа';
+        return 'Группа';
+      }
+
+      function setYear() {
+        var yearEl = document.getElementById('year');
+        if (yearEl) yearEl.textContent = new Date().getFullYear();
+      }
+
+      function loadUser() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY_USER);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function loadMessages(group) {
+        try {
+          var raw = localStorage.getItem(chatKeyForGroup(group));
+          return raw ? JSON.parse(raw) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveMessages(group, messages) {
+        try {
+          localStorage.setItem(chatKeyForGroup(group), JSON.stringify(messages));
+        } catch (e) {}
+      }
+
+      function renderMessages(container, messages) {
+        container.innerHTML = '';
+        if (!messages.length) {
+          var p = document.createElement('p');
+          p.className = 'chat-placeholder';
+          p.textContent = 'В этом чате пока нет сообщений.';
+          container.appendChild(p);
+          return;
+        }
+        messages.forEach(function (msg) {
+          var wrapper = document.createElement('div');
+          wrapper.className = 'chat-message-line';
+          var header = document.createElement('div');
+          header.className = 'chat-message-header';
+          if (msg.role === 'teacher') {
+            header.textContent = 'Воспитатель ' + (msg.authorName || '');
+          } else {
+            header.textContent = msg.authorName || 'Ученик';
+          }
+          var text = document.createElement('div');
+          text.textContent = msg.text;
+          wrapper.appendChild(header);
+          wrapper.appendChild(text);
+          container.appendChild(wrapper);
+        });
+        container.scrollTop = container.scrollHeight;
+      }
+
+      function selectGroup(group, user) {
+        currentGroup = group;
+        var chatArea = document.getElementById('chat-area');
+        var titleEl = document.getElementById('chat-group-title');
+        var messagesEl = document.getElementById('chat-teacher-messages');
+
+        if (chatArea) chatArea.hidden = false;
+        if (titleEl) titleEl.textContent = groupTitle(group);
+
+        // Highlight active button
+        document.querySelectorAll('.group-chat-btn').forEach(function (btn) {
+          if (btn.getAttribute('data-group') === group) {
+            btn.classList.add('group-chat-btn--active');
+          } else {
+            btn.classList.remove('group-chat-btn--active');
+          }
+        });
+
+        if (messagesEl) {
+          renderMessages(messagesEl, loadMessages(group));
+        }
+      }
+
+      function init() {
+        var user = loadUser();
+        if (!user || user.role !== 'teacher') {
+          window.location.href = 'index.html';
+          return;
+        }
+
+        setYear();
+
+        var messagesEl = document.getElementById('chat-teacher-messages');
+        var form = document.getElementById('chat-teacher-form');
+        var textarea = document.getElementById('chat-teacher-text');
+
+        // Group selector buttons
+        document.querySelectorAll('.group-chat-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var group = btn.getAttribute('data-group');
+            selectGroup(group, user);
+          });
+        });
+
+        // Send message
+        if (form && textarea && messagesEl) {
+          form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (!currentGroup) {
+              alert('Сначала выберите группу.');
+              return;
+            }
+            var text = textarea.value.trim();
+            if (!text) return;
+            var msgs = loadMessages(currentGroup);
+            msgs.push({
+              role: 'teacher',
+              authorName: user.fullName || 'Воспитатель',
+              text: text,
+              createdAt: Date.now()
+            });
+            saveMessages(currentGroup, msgs);
+            renderMessages(messagesEl, msgs);
+            textarea.value = '';
+          });
+        }
+
+        var logoutBtn = document.getElementById('logout-btn');
+        if (logoutBtn) {
+          logoutBtn.addEventListener('click', function () {
+            localStorage.removeItem(STORAGE_KEY_USER);
+            window.location.href = 'index.html';
+          });
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>

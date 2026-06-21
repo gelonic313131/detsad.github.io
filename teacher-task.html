@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <title>МБОУ «Апельсин» — Задание</title>
+  <meta name="description" content="Создание и публикация заданий для групп детского сада «Апельсин».">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="theme.js" defer></script>
+</head>
+<body class="is-authenticated role-teacher">
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="logo">
+        <div class="logo-circle">
+          <img class="logo-img" src="assets/logo.png" alt="Эмблема детского сада «Апельсин»">
+        </div>
+        <div class="logo-text">
+          <span class="logo-title">МБОУ «Апельсин»</span>
+          <span class="logo-subtitle">Воспитатель</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <nav class="main-nav main-nav--teacher">
+          <a href="teacher-news.html">Главная</a>
+          <a href="teacher-task.html">Задание</a>
+          <a href="teacher-chat-student.html">Чат с учениками</a>
+          <a href="teacher-support.html">Поддержка</a>
+        </nav>
+        <button type="button" class="btn btn-theme" data-theme-toggle aria-label="Тёмная тема" title="Тёмная тема"><span class="theme-toggle-icon" aria-hidden="true">🌙</span></button>
+        <button type="button" id="logout-btn" class="btn btn-logout">Выйти</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="section">
+      <div class="container">
+        <h1 class="admin-page-title">Задание</h1>
+        <p class="form-note" style="margin-bottom: 20px;">Создайте задание и отправьте на модерацию администратору. После одобрения вы сможете опубликовать его для группы.</p>
+
+        <form id="task-create-form" class="task-form">
+          <div class="field">
+            <label for="task-title">Название задания</label>
+            <input id="task-title" type="text" required placeholder="Например: «Считаем игрушки до 5»">
+          </div>
+          <div class="field">
+            <label for="task-description">Описание / инструкция</label>
+            <textarea id="task-description" rows="3" placeholder="Кратко опишите, что нужно сделать ребёнку."></textarea>
+          </div>
+          <div class="field">
+            <label for="task-file">Прикрепить файл (PDF, изображение и т.п.)</label>
+            <input id="task-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.ppt,.pptx,.xlsx,.xls,.txt">
+          </div>
+          <div class="field">
+            <label for="task-group">Группа</label>
+            <select id="task-group" required>
+              <option value="">Не выбрано</option>
+              <option value="yasel">Ясельная</option>
+              <option value="middle">Средняя</option>
+              <option value="senior">Старшая</option>
+            </select>
+          </div>
+          <button type="submit" class="btn primary task-submit">Отправить на модерацию</button>
+          <p class="form-note">Задание будет проверено администратором. После одобрения вы сможете его опубликовать.</p>
+        </form>
+
+        <div class="info-panel" id="moderation-tasks-panel" style="margin-top: 20px;">
+          <p><strong>Мои задания (статус модерации)</strong></p>
+          <ul id="moderation-tasks-list" class="teacher-manage-list"></ul>
+        </div>
+
+        <div class="info-panel" id="created-tasks-panel" style="margin-top: 14px;">
+          <p><strong>Опубликованные задания</strong></p>
+          <ul id="created-tasks-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt">
+      <div class="container">
+        <h2 class="teacher-subpage-heading">Публикация мини-игр</h2>
+        <div class="publish-steps">
+          <div class="publish-step"><span>1</span> Выберите мини-игру</div>
+          <div class="publish-step"><span>2</span> Укажите группу</div>
+          <div class="publish-step"><span>3</span> Нажмите «Опубликовать»</div>
+        </div>
+
+        <form id="publish-form" class="task-form">
+          <div class="field">
+            <label for="game-select">Выберите мини-игру</label>
+            <select id="game-select" required>
+              <option value="">Не выбрано</option>
+              <option value="numbers">Нажми на цифры по порядку</option>
+              <option value="colors">Соотнеси цвет и его название</option>
+              <option value="letters">Вставь пропущенные буквы в слова</option>
+              <option value="pairs">Соедини пары: большие смайлики</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="group-select">Выберите группу</label>
+            <select id="group-select" required>
+              <option value="">Не выбрано</option>
+              <option value="yasel">Ясельная</option>
+              <option value="middle">Средняя</option>
+              <option value="senior">Старшая</option>
+            </select>
+          </div>
+          <button type="submit" class="btn primary task-submit">Опубликовать задание</button>
+        </form>
+
+        <div class="info-panel" id="published-list">
+          <p><strong>Опубликованные мини-игры по группам:</strong></p>
+          <ul id="published-items"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-block">
+        <h3>МБОУ «Апельсин»</h3>
+        <p>Кабинет воспитателя — задания для групп.</p>
+      </div>
+      <div class="footer-block">
+        <h3>Контакты</h3>
+        <p>+7 (4752) 44-00-79 корпус № 1 — ул. Лесной, д. 27, корпус № 2 — ул. Лесной, д. 29.</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container footer-bottom-inner">
+        <span>© <span id="year"></span> МБОУ «Апельсин»</span>
+        <span>Задание</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    var STORAGE_KEY_USER = 'mbouApelsinUser';
+    var STORAGE_KEY_MODERATION = 'mbouApelsinTaskModeration';
+    var STORAGE_KEY_FILE_TASKS = 'mbouApelsinFileTasks';
+    var STORAGE_KEY_GAMES = 'mbouApelsinGames';
+
+    var GROUP_TITLES = { yasel: 'Ясельная', middle: 'Средняя', senior: 'Старшая' };
+    var GAME_TITLES = {
+      numbers: 'Нажми на цифры по порядку',
+      colors: 'Соотнеси цвет и его название',
+      letters: 'Вставь пропущенные буквы в слова',
+      pairs: 'Соедини пары: большие смайлики'
+    };
+
+    function setYear() {
+      var el = document.getElementById('year');
+      if (el) el.textContent = new Date().getFullYear();
+    }
+    function loadUser() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY_USER)); } catch(e) { return null; }
+    }
+    function loadModeration() {
+      try { var r = localStorage.getItem(STORAGE_KEY_MODERATION); return r ? JSON.parse(r) : []; } catch(e) { return []; }
+    }
+    function saveModeration(list) {
+      try { localStorage.setItem(STORAGE_KEY_MODERATION, JSON.stringify(list)); } catch(e) {}
+    }
+    function loadFileTasks() {
+      try { var r = localStorage.getItem(STORAGE_KEY_FILE_TASKS); return r ? JSON.parse(r) : {yasel:[],middle:[],senior:[]}; } catch(e) { return {yasel:[],middle:[],senior:[]}; }
+    }
+    function saveFileTasks(t) {
+      try { localStorage.setItem(STORAGE_KEY_FILE_TASKS, JSON.stringify(t)); } catch(e) {}
+    }
+    function loadGames() {
+      try { var r = localStorage.getItem(STORAGE_KEY_GAMES); return r ? JSON.parse(r) : {yasel:[],middle:[],senior:[]}; } catch(e) { return {yasel:[],middle:[],senior:[]}; }
+    }
+    function saveGames(g) {
+      try { localStorage.setItem(STORAGE_KEY_GAMES, JSON.stringify(g)); } catch(e) {}
+    }
+
+    function renderModerationList(user) {
+      var list = document.getElementById('moderation-tasks-list');
+      if (!list) return;
+      list.innerHTML = '';
+      var all = loadModeration();
+      var mine = all.filter(function(t) { return t.teacherId === user.id; });
+      if (!mine.length) {
+        var li = document.createElement('li');
+        li.textContent = 'Нет заданий. Создайте задание выше.';
+        list.appendChild(li);
+        return;
+      }
+      mine.forEach(function(task) {
+        var li = document.createElement('li');
+        li.className = 'teacher-manage-item';
+        var main = document.createElement('div');
+        main.className = 'admin-users-item-main';
+        var statusLabel = '';
+        var statusClass = '';
+        if (task.status === 'pending') { statusLabel = 'На модерации'; statusClass = 'badge'; }
+        else if (task.status === 'approved') { statusLabel = 'Одобрено'; statusClass = 'badge badge-green'; }
+        else if (task.status === 'rejected') { statusLabel = 'Отклонено'; statusClass = 'badge badge-purple'; }
+        main.innerHTML = '<span class="' + statusClass + '">' + statusLabel + '</span> ' +
+          '<strong>' + escapeHtml(task.title) + '</strong> — ' + (GROUP_TITLES[task.group] || '') +
+          (task.fileName ? ' (файл: ' + escapeHtml(task.fileName) + ')' : '');
+        li.appendChild(main);
+
+        if (task.status === 'rejected' && task.rejectReason) {
+          var reason = document.createElement('div');
+          reason.className = 'teacher-manage-preview';
+          reason.style.color = '#b91c1c';
+          reason.textContent = 'Причина: ' + task.rejectReason;
+          li.appendChild(reason);
+
+          var btnFix = document.createElement('button');
+          btnFix.type = 'button';
+          btnFix.className = 'btn btn-small primary';
+          btnFix.textContent = 'Исправить и отправить повторно';
+          btnFix.addEventListener('click', function() { openEditMode(task); });
+          li.appendChild(btnFix);
+        }
+
+        if (task.status === 'approved') {
+          var btnPub = document.createElement('button');
+          btnPub.type = 'button';
+          btnPub.className = 'btn btn-small primary';
+          btnPub.textContent = 'Опубликовать';
+          btnPub.addEventListener('click', function() { publishTask(task, user); });
+          li.appendChild(btnPub);
+        }
+
+        list.appendChild(li);
+      });
+    }
+
+    function openEditMode(task) {
+      document.getElementById('task-title').value = task.title || '';
+      document.getElementById('task-description').value = task.description || '';
+      document.getElementById('task-group').value = task.group || '';
+      var form = document.getElementById('task-create-form');
+      form.setAttribute('data-edit-id', task.id);
+      var btn = form.querySelector('.task-submit');
+      if (btn) btn.textContent = 'Отправить исправленное на модерацию';
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+
+    function publishTask(task, user) {
+      var published = loadFileTasks();
+      var list = published[task.group] || [];
+      list.push({
+        id: task.id,
+        title: task.title,
+        description: task.description,
+        group: task.group,
+        fileName: task.fileName || '',
+        fileDataUrl: task.fileDataUrl || ''
+      });
+      published[task.group] = list;
+      saveFileTasks(published);
+
+      var all = loadModeration();
+      var rest = all.filter(function(t) { return t.id !== task.id; });
+      saveModeration(rest);
+      renderModerationList(user);
+      renderPublishedFileTasks();
+      alert('Задание опубликовано для: ' + (GROUP_TITLES[task.group] || task.group));
+    }
+
+    function renderPublishedFileTasks() {
+      var list = document.getElementById('created-tasks-list');
+      if (!list) return;
+      list.innerHTML = '';
+      var tasks = loadFileTasks();
+      var hasAny = false;
+      ['yasel','middle','senior'].forEach(function(key) {
+        (tasks[key]||[]).forEach(function(task) {
+          hasAny = true;
+          var li = document.createElement('li');
+          li.textContent = (task.title||'Без названия') + ' — ' + (GROUP_TITLES[task.group]||'') +
+            (task.fileName ? ' (файл: ' + task.fileName + ')' : '');
+          list.appendChild(li);
+        });
+      });
+      if (!hasAny) {
+        var li = document.createElement('li');
+        li.textContent = 'Пока нет опубликованных заданий.';
+        list.appendChild(li);
+      }
+    }
+
+    function renderPublishedGames(games) {
+      var list = document.getElementById('published-items');
+      if (!list) return;
+      list.innerHTML = '';
+      ['yasel','middle','senior'].forEach(function(key) {
+        var items = games[key] || [];
+        if (!items.length) return;
+        var li = document.createElement('li');
+        li.textContent = GROUP_TITLES[key] + ': ' + items.map(function(id) { return GAME_TITLES[id]||id; }).join(', ');
+        list.appendChild(li);
+      });
+      if (!list.children.length) {
+        var li = document.createElement('li');
+        li.textContent = 'Пока нет опубликованных мини-игр.';
+        list.appendChild(li);
+      }
+    }
+
+    function escapeHtml(s) {
+      var d = document.createElement('div');
+      d.textContent = s == null ? '' : String(s);
+      return d.innerHTML;
+    }
+
+    function init() {
+      var user = loadUser();
+      if (!user || user.role !== 'teacher') { window.location.href = 'index.html'; return; }
+      setYear();
+
+      renderModerationList(user);
+      renderPublishedFileTasks();
+      renderPublishedGames(loadGames());
+
+      var createForm = document.getElementById('task-create-form');
+      if (createForm) {
+        createForm.addEventListener('submit', function(e) {
+          e.preventDefault();
+          var title = document.getElementById('task-title').value.trim();
+          var desc = document.getElementById('task-description').value.trim();
+          var group = document.getElementById('task-group').value;
+          var fileInput = document.getElementById('task-file');
+          if (!title || !group) { alert('Укажите название и группу.'); return; }
+
+          var file = fileInput && fileInput.files ? fileInput.files[0] : null;
+          var editId = createForm.getAttribute('data-edit-id');
+
+          function submitTask(fileDataUrl, fileName) {
+            var all = loadModeration();
+            if (editId) {
+              all = all.map(function(t) {
+                if (t.id === editId) {
+                  t.title = title;
+                  t.description = desc;
+                  t.group = group;
+                  t.fileName = fileName || t.fileName;
+                  t.fileDataUrl = fileDataUrl || t.fileDataUrl;
+                  t.status = 'pending';
+                  t.rejectReason = '';
+                  t.updatedAt = Date.now();
+                }
+                return t;
+              });
+            } else {
+              all.unshift({
+                id: 'task-' + Date.now(),
+                teacherId: user.id,
+                teacherName: user.fullName || '',
+                title: title,
+                description: desc,
+                group: group,
+                fileName: fileName || '',
+                fileDataUrl: fileDataUrl || '',
+                status: 'pending',
+                rejectReason: '',
+                createdAt: Date.now()
+              });
+            }
+            saveModeration(all);
+            createForm.reset();
+            createForm.removeAttribute('data-edit-id');
+            var btn = createForm.querySelector('.task-submit');
+            if (btn) btn.textContent = 'Отправить на модерацию';
+            renderModerationList(user);
+            alert(editId ? 'Исправленное задание отправлено на повторную модерацию.' : 'Задание отправлено на модерацию администратору.');
+          }
+
+          if (file) {
+            var reader = new FileReader();
+            reader.onload = function() { submitTask(reader.result, file.name); };
+            reader.readAsDataURL(file);
+          } else {
+            submitTask('', '');
+          }
+        });
+      }
+
+      var publishForm = document.getElementById('publish-form');
+      if (publishForm) {
+        publishForm.addEventListener('submit', function(e) {
+          e.preventDefault();
+          var gameId = document.getElementById('game-select').value;
+          var groupId = document.getElementById('group-select').value;
+          if (!gameId || !groupId) return;
+          var current = loadGames();
+          var list = current[groupId] || [];
+          if (list.indexOf(gameId) === -1) {
+            list.push(gameId);
+            current[groupId] = list;
+            saveGames(current);
+            renderPublishedGames(current);
+            alert('Мини-игра опубликована для: ' + (GROUP_TITLES[groupId]||groupId));
+          } else {
+            alert('Эта мини-игра уже опубликована для выбранной группы.');
+          }
+        });
+      }
+
+      var logoutBtn = document.getElementById('logout-btn');
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', function() {
+          localStorage.removeItem(STORAGE_KEY_USER);
+          window.location.href = 'index.html';
+        });
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  })();
+  </script>
+</body>
+</html>
